@@ -1,12 +1,27 @@
+import os
+from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from taller.models import Cliente, Moto, Repuesto
 
 
 class Command(BaseCommand):
-    """Puebla clientes, motos y repuestos iniciales para probar la API."""
-    help = "Carga datos semilla en Cliente, Moto y Repuesto"
+    """Puebla clientes, motos, repuestos y un usuario administrador inicial."""
+    help = "Carga datos semilla en Cliente, Moto, Repuesto y crea superusuario si no existe"
 
     def handle(self, *args, **kwargs):
+        User = get_user_model()
+        admin_user = os.environ.get("DJANGO_SUPERUSER_USERNAME", "admin")
+        admin_email = os.environ.get("DJANGO_SUPERUSER_EMAIL", "admin@taller.cl")
+        admin_pass = os.environ.get("DJANGO_SUPERUSER_PASSWORD")
+
+        if admin_pass and not User.objects.filter(username=admin_user).exists():
+            User.objects.create_superuser(
+                username=admin_user,
+                email=admin_email,
+                password=admin_pass,
+            )
+            self.stdout.write(self.style.SUCCESS(f"Superusuario '{admin_user}' creado."))
+
         cliente_1, _ = Cliente.objects.get_or_create(
             rut="18.765.432-1",
             defaults={
